@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+/alignment.json
+/alignment.json.*
+
+/pit.json
+/race_trim.json*
