@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--no-imu", action="store_true", help="run without gyro assistance")
     parser.add_argument("--dry-run", action="store_true",
                         help="show live commands without opening PWM or saving trim")
+    parser.add_argument("--dashboard", action="store_true", help="local dashboard on port 8765")
     args = parser.parse_args()
     if args.dry_run:
         run(args)
@@ -63,13 +64,14 @@ def run(args):
     car = CarController(cfg)  # validate settings before touching hardware
     try:
         car.alignment.load(TRIM_FILE)
+        cfg.DIFFERENTIAL_GAIN = car.alignment.gain
     except (ValueError, OSError) as exc:
         print(f"[TRIM] Using zero preset offsets: {exc}")
     signal.signal(signal.SIGTERM, _sigterm)
     signal.signal(signal.SIGHUP, _sigterm)
     print(f"=== RedFormula FRONT differential drive | mass {cfg.CAR_MASS_KG:.2f} kg ===")
     drive = None if args.dry_run else FrontDrive(cfg, allow_reverse=bool(direction))
-    imu = stream = display = None
+    imu = stream = display = panel = None
     try:
         if args.dry_run:
             print("[PREVIEW] PWM outputs disabled. Trim changes will not be saved.")
@@ -87,6 +89,9 @@ def run(args):
         while time.monotonic() < arm_end:
             time.sleep(0.05)
 
+        if getattr(args, "dashboard", False):
+            from dashboard import Dashboard
+            panel = Dashboard(args.dry_run, bool(direction))
         pad = DualSense(cfg)
         display = Display(pad)
         if direction:
@@ -135,6 +140,10 @@ def run(args):
                     save_trim(car)
                     next_save = now + 1.0
 
+            if panel is not None:
+                panel.tick(car, out, inputs, dt, now, stale,
+                           lambda: car.alignment.save(TRIM_FILE))
+
             if now - last_print > 1.0 / cfg.STATUS_PRINT_HZ:
                 last_print = now
                 state = "INHIBITED" if out.inhibited else "ZERO-DRIVE" if out.braking else "DRIVE"
@@ -163,6 +172,8 @@ def run(args):
         pass
     finally:
         errors = drive.stop() if drive is not None else []
+        if panel is not None:
+            panel.close()
         if stream is not None:
             stream.close()
         elif imu is not None:

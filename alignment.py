@@ -7,6 +7,7 @@ from pathlib import Path
 
 class Alignment:
     def __init__(self, cfg):
+        self.gain = cfg.DIFFERENTIAL_GAIN
         self.levels = list(cfg.RPM_LEVELS)
         self.limit = cfg.TRIM_LIMIT
         self.step = cfg.TRIM_STEP
@@ -47,6 +48,10 @@ class Alignment:
         if (any(type(v) not in (int, float) or not -self.limit <= v <= self.limit for v in offsets)
                 or any(type(v) is not bool for v in manual)):
             raise ValueError("Invalid trim or mode")
+        gain = data.get("gain", self.gain)
+        if type(gain) not in (float, int) or not 0 < gain <= 1:
+            raise ValueError("Invalid steering gain")
+        self.gain = gain
         self.offsets, self.manual = offsets, manual
         self.dirty = False
 
@@ -54,7 +59,7 @@ class Alignment:
         """Replace the file atomically, only after both outputs have reached zero."""
         if not self.dirty:
             return
-        data = dict(levels=self.levels, offsets=self.offsets, manual=self.manual)
+        data = dict(gain=self.gain, levels=self.levels, offsets=self.offsets, manual=self.manual)
         tmp = tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".",
                                           mode="w", encoding="utf-8", delete=False)
         name = Path(tmp.name)

@@ -1,6 +1,6 @@
 # RedFormula | Raspberry Pi 5 differential drive
 
-**[Optional reverse and ESC setup](REVERSE.md)** · **[Start with the race-day checklist](START_HERE.md)** · [Control equations](CALCULATIONS.md)
+**[Motor dashboard](DASHBOARD.md)** · **[Optional reverse and ESC setup](REVERSE.md)** · **[Start with the race-day checklist](START_HERE.md)** · [Control equations](CALCULATIONS.md)
 
 This package targets the two independently driven front motors in [redformula-updated at 0941452](https://github.com/skynimi/redformula-updated/tree/09414526050eba26f730f1d9e39050b751edada1). The visual tool follows the interactive approach of [gyro-test](https://github.com/skynimi/gyro-test/tree/82c8ac3b45f2cdfcc9ae29c2e0e0c97d0986fbad). Both rear wheels are fixed. The driver defaults to forward-only PWM and has no wheel-speed or position feedback.
 

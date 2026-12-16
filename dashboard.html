@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RedFormula · Motor desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1f4;color:#18212d;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}main{width:min(1160px,94%);margin:auto;padding-bottom:40px}header,.row,.between{display:flex;align-items:center;gap:12px}.between,header{justify-content:space-between}header{padding:24px 0}strong{font-style:italic;font-size:21px;letter-spacing:-1px}strong:before{content:'///';color:#e43c2f;font-weight:1000;margin-right:10px}h1{font-size:32px;letter-spacing:-1.3px;margin:0}h2{font-size:18px;margin:0 0 18px;letter-spacing:-.45px}small,.muted{font-size:13px;color:#606c79}section,aside,article{border-radius:18px;padding:24px;background:white;border:1px solid #dce2e9}section{background:#101d2b;color:white;margin:18px 0;border:0}section small{color:#b6c5d8}.pill{font:700 12px monospace;letter-spacing:.65px;background:#d6e7e7;color:#164f55;padding:7px 12px;border-radius:7px}.danger{background:#ffe2cc;color:#962f10}.grid{display:grid;grid-template-columns:1.13fr 1fr;gap:18px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}.big{font:600 clamp(32px,5vw,58px)/1.35 ui-monospace,monospace;letter-spacing:-3px}.bar{background:#314254;border-radius:4px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:8px;background:currentColor}.left{color:#51e6c0}.right{color:#ffb25e}dl{margin:12px 0 0}dl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e6eaed;padding:8px 0}dd{margin:0;font-weight:600}dt{color:#5b6876}button{border:1px solid #d4dbe3;cursor:pointer;color:inherit;background:white;border-radius:9px;padding:10px 14px;font:600 14px inherit;font-family:inherit;font-weight:600}button:hover{border-color:#18212d}button:disabled{opacity:.45;cursor:default}#apply{background:#153b38;color:white;flex:1}input{accent-color:#136c61;width:100%;margin:14px 0 5px}output{font:600 20px monospace;color:#106558}label{font-weight:600}p{margin:10px 0}canvas{width:100%;height:152px;display:block;margin:12px 0 0}hr{border:0;border-top:1px solid #e5e9ee;margin:18px 0}.hint{background:#eef6f4;padding:12px;border-radius:8px;color:#185a50;margin:16px 0}#status{font-size:13px;min-height:20px;margin:10px 0 0}.foot{margin-top:18px}.dim{opacity:.42}summary{cursor:pointer}#sim{margin-top:16px} @media(max-width:780px){.grid{grid-template-columns:1fr}.pair{gap:14px}section,article,aside{padding:16px}.big{letter-spacing:-1px}header{flex-wrap:wrap}h1{font-size:26px}.between{flex-wrap:wrap}.pill{font-size:11px}section small{font-size:11px}}
+</style>
+<main>
+<header><strong>REDFORMULA</strong><div class="row"><span class="pill" id="mode">CONNECTING</span><button id="csv">Export CSV</button></div></header>
+<div class="between"><h1>Motor desk</h1><span id="state">Waiting for telemetry…</span></div>
+<section id="live">
+<div class="pair" id="motors"></div>
+<canvas id="plot" aria-label="Signed motor command history"></canvas>
+<div class="between"><small>Last 20 seconds · signed commands</small><small id="gap"></small></div>
+</section>
+<div class="grid">
+<aside>
+<div class="between"><h2>Steering setup</h2><b id="preset"></b></div>
+<label class="between" for="gain">Differential gain · all presets <output id="g"></output></label>
+<input id="gain" type="range" min="1" max="100" step="1" value="60">
+<div class="between muted"><span>Gentle steering</span><span>Stronger steering</span></div><hr>
+<label class="between" for="bias">Motor bias · active preset <output id="b"></output></label>
+<input id="bias" type="range" min="-50" max="50" step="1" value="0">
+<div class="between muted"><span>Reduce left</span><span>Reduce right</span></div>
+<div class="hint" id="effect"></div>
+<div class="row"><button id="undo">Revert</button><button id="zero">Zero bias</button><button id="apply" disabled>Apply</button></div>
+<p id="status" role="status"></p>
+<p class="muted">Release R2 and L2 and centre the stick. Apply only when the wheels have stopped. Applying locks manual bias for this preset. D-pad Up resumes learning.</p>
+<div id="sim" hidden><hr><label for="power">Simulated base command</label><input type="range" min="0" max="100" value="68" id="power"><label for="turn">Simulated steering</label><input type="range" min="-100" max="100" value="16" id="turn"></div>
+</aside>
+<article><h2>Drive telemetry</h2><dl id="data"></dl></article>
+<article><h2>Motor &amp; ESC outputs</h2><dl id="spec"></dl></article>
+<article><h2>Sensor coverage</h2><p>Command percentages and pulses are calculated by the driver. A successful write cannot confirm wheel motion.</p><dl id="missing"></dl><p class="muted">The current PWM interface supplies no motor feedback. Independent sensors or compatible ESC telemetry are required.</p></article>
+</div>
+<p class="muted foot">The DualSense controls motion. Closing this page does not stop the driver. L2 requests zero drive and the car may coast.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id),demo=location.protocol==='file:', pct=x=>(x*100).toFixed(2)+'%', signed=x=>(x>0?'+':'')+pct(x), names=['Green','Orange','Red'];
+let s,dirty=false,editing=-1,busy=false,history=[],lastStamp=-1,offline=true;
+const gain=el('gain'),bias=el('bias'),apply=el('apply'),msg=el('status');
+function rows(id,items){el(id).innerHTML=items.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')}
+rows('missing',['Measured RPM','Torque','Current & voltage','Temperature'].map(k=>[k,'Unavailable']));
+function draft(){
+ el('g').textContent=gain.value+'%';el('b').textContent=(+bias.value>0?'+':'')+bias.value+'%';
+ const v=+bias.value;
+ el('effect').textContent='Bias multipliers  ·  Left '+(100+Math.min(v,0))+'%   /   Right '+(100-Math.max(v,0))+'%. '+(v<0?'Counters a right pull.':v>0?'Counters a left pull.':'Both sides equal before global trim.');
+ apply.disabled=!dirty||busy||offline||!s?.ready||s.level!==editing;
+}
+function reset(){if(!s)return;dirty=false;editing=s.level;gain.value=Math.round(s.gain*100);bias.max=Math.floor(s.limit*100);bias.min=-bias.max;bias.value=Math.round(s.bias*100);draft()}
+function edit(){dirty=true;msg.textContent='Pending changes';draft()}
+gain.oninput=bias.oninput=edit;el('undo').onclick=()=>{reset();msg.textContent=''};el('zero').onclick=()=>{bias.value=0;edit()};
+function draw(){
+ let c=el('plot'),w=c.width=c.clientWidth*2,h=c.height=304,x=c.getContext('2d'),end=history.at(-1)?.[0]||0;
+ x.font='21px monospace';x.fillStyle='#98aec2';x.lineWidth=2;
+ for(let y of [-1,-.5,0,.5,1]){let a=152-y*128;x.strokeStyle=y?'#25384d':'#516277';x.beginPath();x.moveTo(80,a);x.lineTo(w,a);x.stroke();x.fillText(y*100+'%',0,a+7)}
+ for(let i of [1,2]){x.strokeStyle=i===1?'#51e6c0':'#ffb25e';x.lineWidth=i===1?6:4;x.setLineDash(i===1?[]:[14,7]);x.beginPath();for(let row of history){if(row[0]<end-20000)continue;x.lineTo(w-(end-row[0])*(w-80)/20000,152-row[i]*128)}x.stroke()}
+}
+function render(d){
+ s=d;offline=false;el('live').classList.remove('dim');
+ el('mode').className='pill'+(d.dry?'':' danger');el('mode').textContent=demo?'SIMULATOR · NO PI':d.dry?'PREVIEW · PWM OFF':'LIVE · PWM ENABLED';
+ el('state').textContent=(d.online?'Pad connected':'Pad disconnected')+'  /  '+(d.stale?'Stale gyro':d.inhibited?'Inhibited':d.brake?'Zero drive':d.track)+'  /  '+(d.ready?'Tuning unlocked':'Tuning locked');
+ el('motors').innerHTML=d.commands.map((v,i)=>'<div class="'+(i?'right':'left')+'"><b>'+(i?'RIGHT':'LEFT')+' FRONT</b><div class="big">'+pct(v)+'</div><div class="bar"><i style="width:'+Math.abs(v*100)+'%"></i></div><small>'+d.pulses[i].toFixed(1)+' µs · GPIO '+d.gpio[i]+' · CH '+d.channels[i]+' · '+(v<0?'REV':v>0?'FWD':'ZERO')+'</small></div>').join('');
+ el('gap').textContent='Left − right   '+((d.commands[0]-d.commands[1])*100).toFixed(2)+' pp';
+ el('preset').textContent=names[d.level]+' · '+pct(d.cap)+' cap';
+ rows('data',[['Base command',pct(d.base)],['R2 / L2',pct(d.r2)+' / '+pct(d.l2)],['Centred stick',signed(d.stick)],['Gain / bias',pct(d.gain)+' / '+signed(d.bias)],['Green / Orange / Red',d.offsets.map(x=>(x*100).toFixed(1)+'%').join(' / ')],['Trim mode',d.manual?'Manual':'Unlocked'],['Yaw / heading',d.yaw===null?'Gyro off':d.yaw.toFixed(1)+'°/s / '+d.heading.toFixed(1)+'°'],['Assist',signed(d.assist)],['Loop target / peak interval',d.loop+' Hz / '+d.peak.toFixed(1)+' ms']]);
+ rows('spec',[['PWM frequency',d.hz+' Hz'],['Duty cycle L / R',d.pulses.map(x=>pct(x*d.hz/1e6)).join(' / ')],['Neutral / full forward',d.ends.slice(1).join(' / ')+' µs'],['Reverse endpoint',d.ends[0]?d.ends[0]+' µs':'Unconfigured'],['Reverse permission',d.reverse?'Requested':'Off'],['Start deadband',pct(d.dead)],['Global trim L / R',d.trims.map(pct).join(' / ')],['Configured motor KV',d.kv],['Nominal preset RPM',Math.round(d.rpm)]]);
+ if(d.timestamp!==lastStamp){lastStamp=d.timestamp;history.push([Date.now(),...d.commands,...d.pulses,d.base,d.gain,d.bias,d.level+1,d.stick,d.r2,d.l2,d.peak,d.track,d.dry,d.online,d.inhibited]);if(history.length>3600)history.shift();draw()}
+ if(editing!==d.level&&dirty){msg.textContent='Preset changed. Draft discarded.';dirty=false}
+ if(!dirty)reset();else draft();
+ apply.textContent=demo?'Apply to demo':d.dry?'Apply preview':'Save to Pi';
+}
+let fake={dry:true,online:true,ready:true,track:'simulation',level:0,gain:.6,bias:0,limit:.5,cap:3000/12600,offsets:[0,0,0],gpio:[12,18],channels:[0,2],peak:10,hz:50,loop:100,yaw:null,assist:0,trims:[1,1],ends:[null,1000,2000],dead:.02,kv:1000,rpm:3000,l2:0};
+function simulate(){let d=fake;d.r2=+el('power').value/100;d.base=d.r2*d.cap;d.stick=+el('turn').value/100;let split=d.gain*d.stick,l=d.base*(1+split)*(1+Math.min(0,d.bias)),r=d.base*(1-split)*(1-Math.max(0,d.bias)),scale=d.cap/Math.max(l,r,d.cap);d.commands=[l*scale,r*scale].map(v=>v<d.dead?0:v);d.pulses=d.commands.map(v=>1000+v*1000);d.timestamp=Date.now();render(d)}
+async function poll(){
+ try{let response=await fetch('/state',{signal:AbortSignal.timeout(1200)});if(!response.ok)throw Error();render(await response.json())}
+ catch{offline=true;apply.disabled=true;el('live').classList.add('dim');el('mode').textContent='OFFLINE';el('state').textContent='No fresh data · last values frozen'}
+ setTimeout(poll,120)
+}
+apply.onclick=async()=>{
+ if(apply.disabled)return;
+ let data={level:editing,bias:+bias.value/100,gain:+gain.value/100};
+ if(!s.dry&&!confirm('Wheels stopped? Save gain '+gain.value+'% and '+names[editing]+' bias '+bias.value+'%?'))return;
+ busy=true;draft();
+ try{
+ if(demo){Object.assign(fake,data);fake.offsets[0]=data.bias;msg.textContent='Demo only. No Pi settings changed.'}
+ else {let res=await fetch('/tune',{method:'POST',headers:{'X-Pit-Key':s.key,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(2200)});msg.textContent=await res.json();if(!res.ok||!/^Saved|^Preview/.test(msg.textContent))return}
+ dirty=false;
+ }catch{msg.textContent='No confirmation. Check applied values.'}finally{busy=false;draft()}
+};
+el('csv').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['unix_ms,left_fraction,right_fraction,left_us,right_us,base,gain,bias,preset,stick,r2,l2,peak_ms,tracking,preview,pad,inhibited\n'+history.map(row=>row.join(',')).join('\n')],{type:'text/csv'}));a.download='redformula-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+if(demo){el('sim').hidden=false;simulate();setInterval(simulate,125)}else poll();
+</script></html>
