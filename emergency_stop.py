@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Command BOTH front ESCs to zero drive; do not touch the old servo channel."""
 import config as cfg
+from esc_profile import endpoints
 from pwm import PWMChannel, find_chip
 
 
@@ -9,7 +10,7 @@ def main():
     errors = []
     for channel in (cfg.ESC_LEFT_CHANNEL, cfg.ESC_RIGHT_CHANNEL):
         try:
-            PWMChannel(chip, channel, cfg.PWM_FREQUENCY_HZ).set_pulse_us(cfg.ESC_MIN_US)
+            PWMChannel(chip, channel, cfg.PWM_FREQUENCY_HZ).set_pulse_us(endpoints(cfg)[1])
         except Exception as exc:
             errors.append(exc)
             print(f"Could not stop channel {channel}: {exc}")

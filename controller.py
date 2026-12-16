@@ -17,6 +17,7 @@ class DualSense:
         self.code_up = ecodes.ecodes[cfg.BUTTON_SPEED_UP]
         self.code_down = ecodes.ecodes[cfg.BUTTON_SPEED_DOWN]
         self._lock = threading.Lock()
+        self.l1 = False
         self._presses = []
         self._hat_x = self._hat_y = 0
         self.connected = False
@@ -74,6 +75,8 @@ class DualSense:
                 if ev.value and ev.value != self._hat_y:
                     self._presses.append("reset" if ev.value > 0 else "auto")
                 self._hat_y = ev.value
+            elif ev.type == ecodes.EV_KEY and ev.code == getattr(ecodes, "BTN_TL", 310):
+                self.l1 = bool(ev.value)
             elif ev.type == ecodes.EV_KEY and ev.value == 1:
                 if ev.code == self.code_up:
                     self._presses.append(+1)
@@ -98,6 +101,7 @@ class DualSense:
                     self._apply(code, info.value)
                 with self._lock:
                     self.name = dev.name
+                    self.l1 = ecodes.BTN_TL in dev.active_keys()
                     self.connected = True
                 print(f"[PAD] Connected: {dev.name}")
                 for ev in dev.read_loop():
@@ -109,6 +113,7 @@ class DualSense:
                 pass
             finally:
                 with self._lock:
+                    self.l1 = False
                     self.connected = False
                     self._presses.clear()
                     self._hat_x = self._hat_y = 0
@@ -121,10 +126,11 @@ class DualSense:
             time.sleep(0.5)
 
     # ---------- used by main.py ----------
-    def read(self):
+    def read(self, with_direction=False):
         with self._lock:
             presses, self._presses = self._presses, []
-            return self.steer, self.throttle, self.brake, self.connected, presses
+            sample = self.steer, self.throttle, self.brake, self.connected, presses
+            return sample + (self.l1,) if with_direction else sample
 
     def set_lightbar(self, r, g, b):
         """Best effort: colour the light bar. Silently ignored if not possible."""

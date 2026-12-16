@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import config as cfg
+from esc_profile import endpoints
 from actuators import FrontDrive, motor_to_us
 from control import CarController, centered_stick
 from drive_lock import exclusive
@@ -116,8 +117,8 @@ class PitTests(unittest.TestCase):
             for i in range(1, 41):
                 out = c.update(0, .04+i*.005, 0, True, 0, True, .01, i*.01)
                 l, r = (motor_to_us(cmd, cfg) for cmd in (out.motor_left, out.motor_right))
-                self.assertEqual(l == cfg.ESC_MIN_US, r == cfg.ESC_MIN_US)
-            self.assertGreater(min(l, r), cfg.ESC_MIN_US)
+                self.assertEqual(l == endpoints(cfg)[1], r == endpoints(cfg)[1])
+            self.assertGreater(min(l, r), endpoints(cfg)[1])
 
     def test_motor_burst_cap_side_and_cleanup(self):
         self.assertEqual(pair("l", 4), (.04,0))
@@ -142,7 +143,7 @@ class PitTests(unittest.TestCase):
         with self.assertRaises(OSError):
             drive.write(.1, .2)
         for esc in (left, right):
-            esc.set_pulse_us.assert_called_with(cfg.ESC_MIN_US)
+            esc.set_pulse_us.assert_called_with(endpoints(cfg)[1])
 
     def test_drive_lock(self):
         with tempfile.TemporaryDirectory() as folder:

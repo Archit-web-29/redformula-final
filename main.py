@@ -12,6 +12,8 @@ from pit_setup import load_profile, summary, vertical
 from drive_lock import exclusive
 from runtime import Display, GyroStream
 from imu import MPU6050
+from esc_profile import endpoints
+from reverse import Direction
 
 LEVEL_COLOURS = [(0, 255, 0), (255, 140, 0), (255, 0, 0)]
 TRIM_FILE = Path(__file__).resolve().with_name("race_trim.json")
@@ -29,7 +31,8 @@ def _sigterm(*_):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--reverse", action="store_true", help="hold L1 for reverse with verified centred PWM")
     parser.add_argument("--no-imu", action="store_true", help="run without gyro assistance")
     parser.add_argument("--dry-run", action="store_true",
                         help="show live commands without opening PWM or saving trim")
@@ -42,6 +45,11 @@ def main():
 
 
 def run(args):
+    direction = Direction() if getattr(args, "reverse", False) else None
+    if direction and endpoints(cfg)[0] is None:
+        if not args.dry_run:
+            raise SystemExit("Reverse locked. Verify centred PWM on BOTH ESCs and configure esc_profile.py first.")
+        print("[PREVIEW] Reverse simulation only. No verified bidirectional ESC profile.")
     from controller import DualSense
     try:
         print("[SETUP]", summary(load_profile(cfg)))
@@ -60,7 +68,7 @@ def run(args):
     signal.signal(signal.SIGTERM, _sigterm)
     signal.signal(signal.SIGHUP, _sigterm)
     print(f"=== RedFormula FRONT differential drive | mass {cfg.CAR_MASS_KG:.2f} kg ===")
-    drive = None if args.dry_run else FrontDrive(cfg)
+    drive = None if args.dry_run else FrontDrive(cfg, allow_reverse=bool(direction))
     imu = stream = display = None
     try:
         if args.dry_run:
@@ -81,6 +89,8 @@ def run(args):
 
         pad = DualSense(cfg)
         display = Display(pad)
+        if direction:
+            print("Hold L1 for reverse. Stop completely and centre controls for 1 s on each change.")
         print("R2 = drive, L2 = zero drive, left stick = differential steering")
         print("Circle/Square = estimated RPM preset (NOT a measured speed limit)")
         print("D-pad left/right = trim, up = resume learning, down = reset current trim")
@@ -94,7 +104,10 @@ def run(args):
             now = time.perf_counter()
             dt, last = now - last, now
             worst_dt = max(worst_dt, dt)
-            steer, throttle, brake, connected, presses = pad.read()
+            if direction:
+                steer, throttle, brake, connected, presses, held = pad.read(with_direction=True)
+            else:
+                steer, throttle, brake, connected, presses = pad.read()
             if connected:
                 for action in presses:
                     if isinstance(action, int):
@@ -112,8 +125,8 @@ def run(args):
 
             yaw, imu_ok = stream.read() if stream else (0., False)
             stale = stream is not None and not imu_ok
-            out = car.update(steer, throttle, brake, connected and not stale,
-                             yaw, imu_ok, dt, now)
+            inputs = steer, throttle, brake, connected and not stale, yaw, imu_ok, dt, now
+            out = direction.update(car, held, *inputs) if direction else car.update(*inputs)
 
             if drive is not None:
                 drive.write(out.motor_left, out.motor_right)

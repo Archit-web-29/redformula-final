@@ -2,6 +2,7 @@
 import unittest
 
 import config
+from esc_profile import endpoints
 from actuators import motor_to_us
 from control import CarController
 
@@ -35,7 +36,7 @@ class FullThrottleTests(unittest.TestCase):
             out = self.tick()
         for command in (out.motor_left, out.motor_right):
             self.assertEqual(command, 1.0)
-            self.assertEqual(motor_to_us(command, config), config.ESC_MAX_US)
+            self.assertEqual(motor_to_us(command, config), endpoints(config)[2])
 
     def test_steering_gyro_and_downshift_at_full_throttle(self):
         self.reach_top()
