@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import config
 from control import CarController
-from dashboard import Dashboard, validate
+from dashboard import Dashboard, validate, private_ip
 
 
 class PanelTests(unittest.TestCase):
@@ -54,6 +54,23 @@ class PanelTests(unittest.TestCase):
         self.tick(1 if moving else 0)
         worker.join()
         return replies[0][1]
+
+    def test_hotspot_access(self):
+        self.assertEqual(private_ip('192.168.43.222'), '192.168.43.222')
+        for bad in ('0.0.0.0', '127.0.0.1', '8.8.8.8', 'example.com'):
+            with self.assertRaises(ValueError):
+                private_ip(bad)
+        self.panel.access = 'session-key'
+        self.assertEqual(self.request()[0],403)
+        self.assertEqual(self.request(dict(level=0,gain=.6,bias=0))[0],403)
+        link = http.client.HTTPConnection('127.0.0.1',self.panel.port, timeout=2)
+        try:
+            link.request('GET','/state', headers={'X-Pit-Access':'session-key'})
+            res = link.getresponse()
+            self.assertEqual(res.status,200)
+            self.assertTrue(json.loads(res.read())['ready'])
+        finally:
+            link.close()
 
     def test_persistence(self):
         code,s=self.request()

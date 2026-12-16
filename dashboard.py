@@ -1,7 +1,8 @@
-"""Loopback-only telemetry. The control loop alone owns all tuning changes."""
+"""Local telemetry with optional private-network access. The control loop alone owns all tuning changes."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import ipaddress
 import queue
 import secrets
 import threading
@@ -13,19 +14,30 @@ from esc_profile import endpoints
 from pwm import CHANNEL_PINS
 
 
+def private_ip(value):
+    ip = ipaddress.IPv4Address(value)
+    if not any(ip in ipaddress.IPv4Network(net) for net in
+               ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+        raise ValueError("Use the Pi's private hotspot IPv4 address or omit --dashboard-ip")
+    return str(ip)
+
+
 class Dashboard:
-    def __init__(self, dry, reverse, port=8765):
+    def __init__(self, dry, reverse, port=8765, address=None):
         self.dry, self.reverse = dry, reverse
         self.pending = queue.Queue(maxsize=1)
         self.snapshot = None
         self.last = self.peak = 0.
         self.key = secrets.token_urlsafe(24)
         self.page = Path(__file__).with_name("dashboard.html").read_bytes()
-        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.host = private_ip(address) if address else "127.0.0.1"
+        self.access = secrets.token_urlsafe(24) if address else None
+        self.server = ThreadingHTTPServer((self.host, port), Handler)
         self.server.panel = self
         self.port = self.server.server_port
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        print(f"[DASHBOARD] http://127.0.0.1:{self.port}/  (SSH tunnel from Mac)")
+        suffix = "#" + self.access if self.access else ""
+        print(f"[DASHBOARD] http://{self.host}:{self.port}/{suffix}", flush=True)
 
     def close(self):
         self.server.shutdown()
@@ -101,13 +113,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
         self.wfile.write(body)
 
     def request_ok(self):
         host = self.headers.get('Host')
-        return (host in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}')
-                and self.headers.get('Origin', 'http://'+host) == 'http://'+host)
+        panel = self.server.panel
+        allowed = {f'{panel.host}:{panel.port}'}
+        if panel.access is None:
+            allowed.add(f'localhost:{panel.port}')
+        if host not in allowed or self.headers.get('Origin', 'http://'+host) != 'http://'+host:
+            return False
+        if panel.access and self.path != '/':
+            supplied = self.headers.get('X-Pit-Access', '')
+            return supplied.isascii() and secrets.compare_digest(supplied, panel.access)
+        return True
 
     def do_GET(self):
         if not self.request_ok():

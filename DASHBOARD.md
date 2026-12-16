@@ -2,7 +2,21 @@
 
 Open dashboard.html directly on a laptop for a standalone simulator. It cannot control hardware. Adjust gain and bias, press Apply to demo and move the simulated base command and steering sliders.
 
-## Connect the Pi to a Mac
+## Direct connection on a trusted private hotspot
+
+With ESC power disconnected, use an existing IPv4 SSH session on the Pi.
+
+```bash
+cd ~/redformula-final
+sudo systemctl stop f1car.service
+PI_IP=$(echo "$SSH_CONNECTION" | cut -d ' ' -f 3)
+echo "$PI_IP"
+sudo python3 main.py --no-imu --dry-run --dashboard-ip "$PI_IP"
+```
+
+Open the complete printed [DASHBOARD] URL in Safari or Chrome on the same hotspot. Include the # and random key. Each restart changes the key. Keep it private. This is plain HTTP and the token is visible in the Pi terminal. Use the SSH tunnel below on shared networks or if the hotspot isolates devices. The address must be assigned to the Pi on a private IPv4 network. No wildcard bind is allowed. To save real settings after preview, stop the preview, keep motor power off and omit --dry-run. The same zero-drive restrictions apply.
+
+## Connect the Pi to a Mac via SSH forwarding
 
 Keep ESC power disconnected during setup. On the Mac, open Terminal and connect using the Pi's current address.
 
@@ -20,7 +34,7 @@ python3 test_logic.py
 sudo python3 main.py --dashboard --no-imu --dry-run
 ```
 
-On the Mac visit [Motor desk](http://127.0.0.1:8765/). Keep SSH open. No XQuartz, internet connection or third-party dashboard library is required. The local server trusts users of the Pi and the forwarded Mac port. Use trusted machines only. Do not expose port 8765 on the network.
+On the Mac visit [Motor desk](http://127.0.0.1:8765/). Keep SSH open. No XQuartz, internet connection or third-party dashboard library is required. In loopback mode the local server trusts users of the Pi and the forwarded Mac port. Use trusted machines only. Do not expose port 8765 on the network.
 
 ## Tune
 

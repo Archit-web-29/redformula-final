@@ -37,6 +37,8 @@ def main():
     parser.add_argument("--dry-run", action="store_true",
                         help="show live commands without opening PWM or saving trim")
     parser.add_argument("--dashboard", action="store_true", help="local dashboard on port 8765")
+    parser.add_argument("--dashboard-ip", metavar="PI_IPV4",
+                        help="enable local network dashboard on this Pi private IPv4 address")
     args = parser.parse_args()
     if args.dry_run:
         run(args)
@@ -89,9 +91,10 @@ def run(args):
         while time.monotonic() < arm_end:
             time.sleep(0.05)
 
-        if getattr(args, "dashboard", False):
+        address = getattr(args, "dashboard_ip", None)
+        if getattr(args, "dashboard", False) or address:
             from dashboard import Dashboard
-            panel = Dashboard(args.dry_run, bool(direction))
+            panel = Dashboard(args.dry_run, bool(direction), address=address)
         pad = DualSense(cfg)
         display = Display(pad)
         if direction:

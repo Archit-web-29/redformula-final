@@ -69,9 +69,10 @@ function render(d){
 }
 let fake={dry:true,online:true,ready:true,track:'simulation',level:0,gain:.6,bias:0,limit:.5,cap:3000/12600,offsets:[0,0,0],gpio:[12,18],channels:[0,2],peak:10,hz:50,loop:100,yaw:null,assist:0,trims:[1,1],ends:[null,1000,2000],dead:.02,kv:1000,rpm:3000,l2:0};
 function simulate(){let d=fake;d.r2=+el('power').value/100;d.base=d.r2*d.cap;d.stick=+el('turn').value/100;let split=d.gain*d.stick,l=d.base*(1+split)*(1+Math.min(0,d.bias)),r=d.base*(1-split)*(1-Math.max(0,d.bias)),scale=d.cap/Math.max(l,r,d.cap);d.commands=[l*scale,r*scale].map(v=>v<d.dead?0:v);d.pulses=d.commands.map(v=>1000+v*1000);d.timestamp=Date.now();render(d)}
+const access=()=>location.hash.slice(1);
 async function poll(){
- try{let response=await fetch('/state',{signal:AbortSignal.timeout(1200)});if(!response.ok)throw Error();render(await response.json())}
- catch{offline=true;apply.disabled=true;el('live').classList.add('dim');el('mode').textContent='OFFLINE';el('state').textContent='No fresh data · last values frozen'}
+ try{let response=await fetch('/state',{headers:{'X-Pit-Access':access()},signal:AbortSignal.timeout(2000)});if(response.status===403)throw Error('access');if(!response.ok)throw Error();render(await response.json())}
+ catch(err){offline=true;apply.disabled=true;el('live').classList.add('dim');el('mode').textContent='OFFLINE';el('state').textContent=err.message==='access'?'Open the complete link printed on the Pi, including # and the session key.':'No fresh data · last values frozen'}
  setTimeout(poll,120)
 }
 apply.onclick=async()=>{
@@ -81,7 +82,7 @@ apply.onclick=async()=>{
  busy=true;draft();
  try{
  if(demo){Object.assign(fake,data);fake.offsets[0]=data.bias;msg.textContent='Demo only. No Pi settings changed.'}
- else {let res=await fetch('/tune',{method:'POST',headers:{'X-Pit-Key':s.key,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(2200)});msg.textContent=await res.json();if(!res.ok||!/^Saved|^Preview/.test(msg.textContent))return}
+ else {let res=await fetch('/tune',{method:'POST',headers:{'X-Pit-Access':access(),'X-Pit-Key':s.key,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(2200)});msg.textContent=await res.json();if(!res.ok||!/^Saved|^Preview/.test(msg.textContent))return}
  dirty=false;
  }catch{msg.textContent='No confirmation. Check applied values.'}finally{busy=false;draft()}
 };
