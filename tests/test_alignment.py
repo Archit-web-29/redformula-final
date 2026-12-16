@@ -132,25 +132,26 @@ class TrackingTests(unittest.TestCase):
 
     def test_manual_lock_resume_and_independent_levels(self):
         a = self.car.alignment
+        step = config.TRIM_STEP
         self.car.adjust_trim("right")
         for _ in range(300):
             self.tick(1)
-        self.assertEqual(a.offsets, [.01, 0, 0])
+        self.assertEqual(a.offsets, [step, 0, 0])
         self.car.change_level(1)
         self.car.adjust_trim("left")
         for _ in range(30):
             out = self.tick()
         self.assertLess(out.motor_left, out.motor_right)
-        self.assertEqual(a.offsets, [.01, -.01, 0])
+        self.assertEqual(a.offsets, [step, -step, 0])
         self.car.adjust_trim("reset")
         self.assertFalse(a.manual[1])
         self.car.change_level(-1)
         self.car.adjust_trim("auto")
         for _ in range(300):
             self.tick(1)
-        self.assertGreater(a.offsets[0], .01)
+        self.assertGreater(a.offsets[0], step)
         self.assertEqual(a.offsets[1:], [0, 0])
-        for _ in range(30):
+        for _ in range(math.ceil(config.TRIM_LIMIT / step) + 1):
             self.car.adjust_trim("right")
         self.assertEqual(a.offsets[0], config.TRIM_LIMIT)
 
@@ -221,7 +222,7 @@ class StorageTests(unittest.TestCase):
             self.assertTrue(a.dirty)
             b = Alignment(config)
             b.load(path)
-            self.assertEqual(b.offsets, [0, .025, -.01])
+            self.assertEqual(b.offsets, [0, .025, -config.TRIM_STEP])
             self.assertEqual(b.manual, [False, False, True])
             self.assertEqual(list(Path(folder).iterdir()), [path])
 

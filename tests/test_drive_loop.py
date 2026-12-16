@@ -128,7 +128,7 @@ class DriveLoopTests(unittest.TestCase):
             main.main()
             saved = Alignment(main.cfg)
             saved.load(path)
-            self.assertEqual(saved.offsets, [0, -.01, 0])
+            self.assertEqual(saved.offsets, [0, -main.cfg.TRIM_STEP, 0])
             self.assertTrue(saved.manual[1])
         self.assertEqual(len(commands), len(samples))
         self.assertGreater(commands[35][0], commands[35][1])
