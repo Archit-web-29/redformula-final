@@ -1,12 +1,12 @@
-# Front-drive calculations and assumptions
+# Rear-drive calculations and assumptions
 
 ## Known versus unmeasured
 
-Known: total mass **approximately 1.1 kg**, two front motors, two independent
-forward-only ESCs, fixed passive rear wheels. The software retains the original
+Known: total mass **approximately 1.1 kg**, two rear motors, two independent
+forward-only ESCs, fixed passive front wheels. The software retains the original
 1000 KV motor / 3S LiPo configuration; confirm it matches the installed hardware.
 
-Still needed: front track width, wheel radius, wheelbase, reduction ratio,
+Still needed: rear track width, wheel radius, wheelbase, reduction ratio,
 front/rear axle weights, centre-of-mass height, tyre/surface behaviour and actual
 motor RPM/current/torque under load. No values are silently invented for these.
 The `None` geometry fields in `config.py` are intentional.
@@ -126,18 +126,18 @@ not ensure that it is stationary, especially with a coasting ESC. A true spin
 at the axle midpoint requires opposite wheel velocities, which this forward-only
 interface cannot command.
 
-### Why fixed rear wheels invalidate a no-slip prediction
+### Why fixed front wheels invalidate a no-slip prediction
 
-Let the rear axle be a distance `l` behind the front axle. If the front-axle
+Let the front axle be a distance `l` ahead of the rear axle. If the rear-axle
 midpoint has zero lateral velocity, a rigid chassis rotating at `ω` gives the
-rear axle lateral velocity `−ωl`. Requiring both fixed axles to have zero lateral
+front axle lateral velocity `+ωl`. Requiring both fixed axles to have zero lateral
 velocity gives `ωl = 0`. With nonzero wheelbase, a no-slip turn is impossible.
 Therefore at least some tyres must scrub sideways. Actual turning depends on
 the slip at both axles, contact forces, load distribution and the surface.
 
 The simple equations are useful references for checking signs and units, but
 cannot establish the actual radius or gyro response of this car. A caster/omni
-rear support would change the mechanical constraint; it is not assumed here.
+front support would change the mechanical constraint; it is not assumed here.
 
 ## 4. Where the 1.1 kg mass enters
 
@@ -171,10 +171,10 @@ Motor torque EACH = 0.0165 / (10 × 0.8) = 0.0020625 N·m
 
 Do not use these example dimensions for motor sizing without measuring the car.
 
-For front-only propulsion, grip is limited by **front axle load**, not total
-weight. A rough straight-line upper bound is `Ffront ≤ μ × Nfront`; actual
+For rear-only propulsion, grip is limited by **rear axle load**, not total
+weight. A rough straight-line upper bound is `Frear ≤ μ × Nrear`; actual
 turning consumes part of that tyre-force capacity and acceleration transfers
-load away from the front axle. We do not know `μ` or `Nfront`.
+load towards the rear axle. We do not know `μ` or `Nrear`.
 
 With longitudinal wheel forces `FL` and `FR`, applied drive yaw moment is:
 
@@ -184,7 +184,7 @@ Mz_drive = (FR − FL) × b/2    [N·m, positive LEFT]
 
 Actual yaw dynamics also require yaw inertia and tyre scrub moments:
 `Iz × angular_acceleration = Mz_drive + other_signed_moments`.
-Neither `Iz` nor rear scrub can be derived from 1.1 kg alone. A2212/SimonK torque,
+Neither `Iz` nor front scrub can be derived from 1.1 kg alone. Motor and ESC torque,
 startup reliability under wheel load and current/temperature require actual
 hardware testing. Lowering power to one wheel changes applied drive torque; it
 does not necessarily actively slow that wheel.

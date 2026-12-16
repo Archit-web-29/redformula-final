@@ -1,5 +1,5 @@
 [Unit]
-Description=RedFormula front differential drive
+Description=RedFormula rear differential drive
 After=bluetooth.target
 Wants=bluetooth.target
 

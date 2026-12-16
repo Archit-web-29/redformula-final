@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 import config as cfg
 from esc_profile import endpoints
-from actuators import FrontDrive, motor_to_us
+from actuators import RearDrive, motor_to_us
 from control import CarController, centered_stick
 from drive_lock import exclusive
 import main
@@ -136,7 +136,7 @@ class PitTests(unittest.TestCase):
         drive.stop.assert_called_once()
 
     def test_esc_failure_attempts_both_stops(self):
-        drive = FrontDrive.__new__(FrontDrive)
+        drive = RearDrive.__new__(RearDrive)
         drive.cfg = cfg
         left, right = drive.escs = [Mock(), Mock()]
         left.set_pulse_us.side_effect = [OSError, None]
@@ -164,7 +164,7 @@ class PitTests(unittest.TestCase):
             self.assertEqual(stream.read(), (0, False))
 
     def test_missing_profile_blocks_live_before_pwm(self):
-        with patch.dict(sys.modules, {"controller": Mock()}), patch.object(main, "FrontDrive") as drive, \
+        with patch.dict(sys.modules, {"controller": Mock()}), patch.object(main, "RearDrive") as drive, \
                 patch.object(main, "load_profile", side_effect=FileNotFoundError):
             with self.assertRaises(SystemExit):
                 main.run(SimpleNamespace(dry_run=False, no_imu=False))
@@ -182,7 +182,7 @@ class PitTests(unittest.TestCase):
             stack.enter_context(patch.object(main, "TRIM_FILE", Path(d)/"trim"))
             stack.enter_context(patch.object(main, "load_profile", return_value=dict(
                 version=1,axis=2,sign=1,center=0)))
-            stack.enter_context(patch.object(main, "FrontDrive", return_value=drive))
+            stack.enter_context(patch.object(main, "RearDrive", return_value=drive))
             stack.enter_context(patch.object(main, "MPU6050", return_value=sensor))
             stack.enter_context(patch.object(main, "GyroStream", return_value=stream))
             stack.enter_context(patch.object(cfg, "ESC_ARM_SECONDS", 0))

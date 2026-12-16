@@ -1,4 +1,4 @@
-"""Two front ESC outputs. No steering-servo channel is opened or written."""
+"""Two rear ESC outputs. No steering-servo channel is opened or written."""
 import math
 from esc_profile import endpoints
 from pwm import PWMChannel, find_chip
@@ -15,7 +15,7 @@ def motor_to_us(command, cfg, *, allow_reverse=False):
     return zero + min(command, 1.) * (high - zero)
 
 
-class FrontDrive:
+class RearDrive:
     def __init__(self, cfg, *, allow_reverse=False):
         self.allow_reverse = allow_reverse
         low, zero, _ = endpoints(cfg)

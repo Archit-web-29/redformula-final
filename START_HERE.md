@@ -53,7 +53,7 @@ python3 test_motor.py
 sudo python3 test_motor.py --live
 ```
 
-First command is a menu preview. Quit it with Q. The second asks for LIFTED, sends minimum and prompts for ESC power. Test **L**, then **R**, then **B**. Each GO requests one 0.65-second burst starting at 4%. Use + or - to adjust by 1% within 2–10%. Wait for the wheels to stop. L must operate the car's left front only, R its right front only, both forward when viewed from behind. If either fails, stutters, or starts much later, cut power and investigate before driving. Q exits. Disconnect motor power.
+First command is a menu preview. Quit it with Q. The second asks for LIFTED, sends minimum and prompts for ESC power. Test **L**, then **R**, then **B**. Each GO requests one 0.65-second burst starting at 4%. Use + or - to adjust by 1% within 2–10%. Wait for the wheels to stop. L must operate the car's left rear only, R its right rear only, both forward when viewed from behind. If either fails, stutters, or starts much later, cut power and investigate before driving. Q exits. Disconnect motor power.
 
 ## 5   First run
 

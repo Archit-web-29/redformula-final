@@ -38,7 +38,7 @@ class DriveLoopTests(unittest.TestCase):
             stack.enter_context(patch.object(main, "load_profile", return_value=dict(
                 axis=2, sign=1, center=0, version=1)))
             stack.enter_context(patch.dict(sys.modules, {"controller": fake}))
-            pwm = stack.enter_context(patch.object(main, "FrontDrive"))
+            pwm = stack.enter_context(patch.object(main, "RearDrive"))
             stack.enter_context(patch.object(main.signal, "signal"))
             stack.enter_context(patch.object(sys, "argv", ["main.py", "--dry-run", "--no-imu"]))
             log = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
@@ -112,7 +112,7 @@ class DriveLoopTests(unittest.TestCase):
             stack.enter_context(patch.object(main, "TRIM_FILE", path))
             stack.enter_context(patch.object(main, "load_profile", return_value=dict(
                 axis=2, sign=1, center=0, version=1)))
-            stack.enter_context(patch.object(main, "FrontDrive", return_value=drive))
+            stack.enter_context(patch.object(main, "RearDrive", return_value=drive))
             stack.enter_context(patch.object(main, "exclusive", contextlib.nullcontext))
             stream = Mock()
             stream.read.return_value = (10, True)

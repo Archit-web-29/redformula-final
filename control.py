@@ -1,8 +1,8 @@
-"""Hardware-free front differential throttle control.
+"""Hardware-free rear differential throttle control.
 
 Steer -1 = left, +1 = right. Positive gyro yaw = left (CCW).
 Commands are 0..1 forward-only ESC fractions, not measured velocities.
-Fixed rear wheels must slip laterally to turn; no exact radius is promised.
+Fixed front wheels must slip laterally to turn; no exact radius is promised.
 """
 from dataclasses import dataclass
 import math

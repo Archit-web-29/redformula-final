@@ -1,17 +1,17 @@
-"""RedFormula: two independently driven FRONT wheels, fixed passive rear wheels.
+"""RedFormula: two independently driven REAR wheels, fixed passive front wheels.
 All units are SI unless a name explicitly says RPM, degrees or microseconds.
 ESC commands are open-loop throttle fractions, NOT measured wheel speeds.
 """
 
 # Vehicle: supplied mass; measure the other values before using physics.py.
 CAR_MASS_KG = 1.1
-FRONT_TRACK_M = None       # centre-to-centre distance between front tyres
+REAR_TRACK_M = None       # centre-to-centre distance between rear tyres
 WHEEL_RADIUS_M = None      # loaded rolling radius
 GEAR_RATIO = None          # motor revolutions / wheel revolution (1 = direct)
 WHEELBASE_M = None         # front axle to rear axle
-FRONT_WEIGHT_FRACTION = None  # front axle scale reading / total mass
+REAR_WEIGHT_FRACTION = None  # rear axle scale reading / total mass
 
-# Existing A2212 1000 KV motors and two forward-only SimonK ESCs.
+# Configured A2212 1000 KV motors. See esc_profile.py for ESC mode.
 MOTOR_KV = 1000
 BATTERY_CELLS = 3
 CELL_VOLTAGE = 3.7         # nominal, for reference only
@@ -24,8 +24,8 @@ RPM_CALIBRATION = 1.0      # empirical multiplier; cannot replace speed feedback
 
 # Preserve the original two motor signal connections. No servo output.
 PWM_CHIP = None
-ESC_LEFT_CHANNEL = 0       # LEFT FRONT ESC: GPIO12, physical pin 32
-ESC_RIGHT_CHANNEL = 2      # RIGHT FRONT ESC: GPIO18, physical pin 12
+ESC_LEFT_CHANNEL = 0       # LEFT REAR ESC: GPIO12, physical pin 32
+ESC_RIGHT_CHANNEL = 2      # RIGHT REAR ESC: GPIO18, physical pin 12
 PWM_FREQUENCY_HZ = 50
 ESC_MIN_US = 1000          # zero drive; coast unless the actual ESC has braking
 ESC_MAX_US = 2000

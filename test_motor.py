@@ -5,12 +5,12 @@ import signal
 import sys
 import time
 
-from actuators import FrontDrive, motor_to_us
+from actuators import RearDrive, motor_to_us
 from control import validate_config
 from drive_lock import exclusive
 import config as cfg
 
-SIDES = {"l": "LEFT FRONT", "r": "RIGHT FRONT", "b": "BOTH FRONTS"}
+SIDES = {"l": "LEFT REAR", "r": "RIGHT REAR", "b": "BOTH REAR WHEELS"}
 
 
 def pair(side, pct):
@@ -67,7 +67,7 @@ def main():
         print("Stay clear. Have an independent power cutoff ready. Start with ESC power OFF.")
         if input("Type LIFTED to enable minimum pulses > ").strip() != "LIFTED":
             return
-        drive = FrontDrive(cfg)
+        drive = RearDrive(cfg)
         try:
             input("Minimum sent. Connect motor power, then press Enter to arm.")
             time.sleep(cfg.ESC_ARM_SECONDS)

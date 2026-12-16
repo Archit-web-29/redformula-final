@@ -80,7 +80,7 @@ class Board:
         self.chassis(heading)
         self.label((247, 440), f"Yaw   {yaw:+6.1f} deg/s", 22, MINT, True)
         self.label((508, 91), "COMMAND PREVIEW   /   GREEN", 20, MUTED)
-        for i, (name, value) in enumerate((("Left front", out.motor_left), ("Right front", out.motor_right))):
+        for i, (name, value) in enumerate((("Left rear", out.motor_left), ("Right rear", out.motor_right))):
             y = 130 + 74*i
             self.label((508,y), name, 26)
             self.label((814,y), f"{value:6.2%}", 26, MINT)

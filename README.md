@@ -1,8 +1,14 @@
-# RedFormula | Raspberry Pi 5 differential drive
+# RedFormula | Raspberry Pi 5 rear-wheel drive
 
 **[Motor dashboard](DASHBOARD.md)** · **[Optional reverse and ESC setup](REVERSE.md)** · **[Start with the race-day checklist](START_HERE.md)** · [Control equations](CALCULATIONS.md)
 
-This package targets the two independently driven front motors in [redformula-updated at 0941452](https://github.com/skynimi/redformula-updated/tree/09414526050eba26f730f1d9e39050b751edada1). The visual tool follows the interactive approach of [gyro-test](https://github.com/skynimi/gyro-test/tree/82c8ac3b45f2cdfcc9ae29c2e0e0c97d0986fbad). Both rear wheels are fixed. The driver defaults to forward-only PWM and has no wheel-speed or position feedback.
+This rear-wheel-drive version adapts [redformula-updated at 0941452](https://github.com/skynimi/redformula-updated/tree/09414526050eba26f730f1d9e39050b751edada1). The visual tool follows the interactive approach of [gyro-test](https://github.com/skynimi/gyro-test/tree/82c8ac3b45f2cdfcc9ae29c2e0e0c97d0986fbad). The two rear motors steer by differential thrust. The front wheels are assumed passive. No steering servo is driven. The driver defaults to forward-only PWM and has no wheel-speed or position feedback.
+
+## Moving the drive to the rear
+
+Connect the left rear ESC to GPIO12 and the right rear ESC to GPIO18, viewed from behind. Check that each wheel propels the vehicle forward independently before ground testing. A right turn still calls for more left drive. Moving the axle does not invert the steering or gyro sign.
+
+The previous race_trim.json stays untouched. Rear tuning starts from config.py and saves separately to rear_trim.json. Check global motor multipliers for old corrections. Recheck reverse, trim and gyro calibration with the chassis secured before use.
 
 ## What could make the car pull right?
 
@@ -11,7 +17,7 @@ In an upstream replay, a resting stick reading of +0.085 crossed the ±0.06 dead
 * The new setup records the resting stick offset and rescales each half of its travel. Both full-lock endpoints remain available. A stick outside the corrected deadzone prevents arming. Intentional turns override heading hold.
 * A reversed yaw sign can make the gyro reinforce a turn. The wizard checks both rotations against the dominant gravity axis, including upside-down mounts. A live assisted start requires a saved profile and rechecks the mount during stationary calibration.
 * The old right-side multiplier could latch at +10% after two qualifying samples. Its presence prevented steady trim learning. It could overcorrect a small pull. Continuous symmetric PID now handles both directions. The new gains were tuned in the included simulation. Field tuning may still be needed.
-* Trim transfers gradually from the integral term, up to two percentage points per second after 0.5 seconds of steady command. Stored trim is limited to ±10% per preset. The driver saves `race_trim.json` at zero drive and ignores the old `alignment.json`. The same correction is removed from the live assist as it transfers. With the stick centred, both commands drop to minimum if either falls below the software deadband. Real ESC startup thresholds may differ.
+* Trim transfers gradually from the integral term, up to two percentage points per second after 0.5 seconds of steady command. Stored trim is limited to ±10% per preset. The driver saves `rear_trim.json` at zero drive and ignores the old `alignment.json`. The same correction is removed from the live assist as it transfers. With the stick centred, both commands drop to minimum if either falls below the software deadband. Real ESC startup thresholds may differ.
 * The desktop tool previews a fresh green preset without saved trim or learning. Use `main.py --dry-run` to preview the actual stored settings. A verified stick centre and gyro direction cannot compensate for swapped motor channels.
 
 ## Interpreting the tests

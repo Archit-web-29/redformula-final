@@ -58,7 +58,7 @@ class Dashboard:
                 try:
                     if not self.dry:
                         save()
-                    result = 'Preview applied in memory.' if self.dry else 'Saved to race_trim.json.'
+                    result = 'Preview applied in memory.' if self.dry else 'Saved to rear_trim.json.'
                 except OSError:
                     c.DIFFERENTIAL_GAIN, a.gain, a.offsets[level], a.manual[level], a.dirty = old
                     result = 'Save failed. Previous tuning restored.'

@@ -1,6 +1,6 @@
 """Auditable SI calculations, separate from open-loop ESC commands.
 
-Ideal differential kinematics are a reference ONLY for fixed-rear-wheel skid
+Ideal differential kinematics are a reference ONLY for fixed-front-wheel skid
 steering. Straight-line load estimates exclude tyre scrub, aero drag, rotating
 inertia and load transfer. Never infer actual RPM/torque from PWM duty alone.
 """
@@ -23,7 +23,7 @@ def _positive(**values):
 
 
 def ideal_wheel_speeds(speed_m_s, yaw_rad_s, track_m):
-    """At front-axle midpoint: positive yaw = LEFT; signed wheel velocities."""
+    """At rear-axle midpoint: positive yaw = LEFT; signed wheel velocities."""
     _finite(speed_m_s=speed_m_s, yaw_rad_s=yaw_rad_s)
     _positive(track_m=track_m)
     half_difference = yaw_rad_s * track_m / 2.0
@@ -31,7 +31,7 @@ def ideal_wheel_speeds(speed_m_s, yaw_rad_s, track_m):
 
 
 def ideal_chassis_motion(left_m_s, right_m_s, track_m):
-    """Return (front-axle midpoint speed m/s, yaw rad/s, signed radius m).
+    """Return (rear-axle midpoint speed m/s, yaw rad/s, signed radius m).
 
     Positive radius = left turn; straight or stationary => infinite radius.
     This no-slip model is NOT an exact model of the four fixed wheels.
@@ -71,7 +71,7 @@ def straight_line_load(mass_kg, acceleration_m_s2, wheel_radius_m, gear_ratio,
 
 
 def drive_yaw_moment(left_force_n, right_force_n, track_m):
-    """Applied front-wheel yaw moment, positive LEFT; excludes tyre resistance."""
+    """Applied rear-wheel yaw moment, positive LEFT; excludes tyre resistance."""
     _finite(left_force_n=left_force_n, right_force_n=right_force_n)
     _positive(track_m=track_m)
     return (right_force_n - left_force_n) * track_m / 2.0
@@ -83,11 +83,11 @@ if __name__ == "__main__":
     print(f"Weight: {cfg.CAR_MASS_KG * GRAVITY_M_S2:.5f} N")
     print(f"Ideal straight-line force at 1 m/s^2: {cfg.CAR_MASS_KG:.3f} N (before losses)")
     if all(getattr(cfg, name) is not None for name in
-           ("FRONT_TRACK_M", "WHEEL_RADIUS_M", "GEAR_RATIO")):
-        _positive(track_m=cfg.FRONT_TRACK_M)
+           ("REAR_TRACK_M", "WHEEL_RADIUS_M", "GEAR_RATIO")):
+        _positive(track_m=cfg.REAR_TRACK_M)
         for rpm in cfg.RPM_LEVELS:
             speed = wheel_speed_from_motor_rpm(rpm, cfg.WHEEL_RADIUS_M, cfg.GEAR_RATIO)
             print(f"IF measured motor speed = {rpm} rpm: ideal wheel rim speed = {speed:.3f} m/s")
     else:
         print("Geometry not measured: no numeric vehicle speed or turn radius reported.")
-    print("Fixed rear wheels require tyre scrub; actual turning must be measured.")
+    print("Fixed front wheels require tyre scrub; actual turning must be measured.")

@@ -33,6 +33,6 @@ On the Mac visit [Motor desk](http://127.0.0.1:8765/). Keep SSH open. No XQuartz
 sudo python3 main.py --dashboard --no-imu
 ```
 
-Refresh the page, set the sliders and select Save to Pi. Saved gain and bias live in race_trim.json and load even without the dashboard flag. Existing trim files remain readable. Follow START_HERE.md for raised-wheel tests. For optional reverse follow REVERSE.md first. The dashboard never authorizes reverse.
+Refresh the page, set the sliders and select Save to Pi. Saved gain and bias live in rear_trim.json and load even without the dashboard flag. The former front-drive settings in race_trim.json are ignored. Follow START_HERE.md for raised-wheel tests. For optional reverse follow REVERSE.md first. The dashboard never authorizes reverse.
 
 The chart shows signed commands over the last 20 seconds. CSV exports the most recent 3,600 samples from this browser session. The browser samples below the control loop rate. Calculated pulse widths and duties do not measure ESC response, actual RPM, torque, current, voltage or temperature. A stale page freezes its last values. Closing the page does not stop the driver. Use L2 for zero drive and keep a physical cutoff accessible.

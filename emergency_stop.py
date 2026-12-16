@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Command BOTH front ESCs to zero drive; do not touch the old servo channel."""
+"""Command BOTH rear ESCs to zero drive; do not touch the old servo channel."""
 import config as cfg
 from esc_profile import endpoints
 from pwm import PWMChannel, find_chip
@@ -16,7 +16,7 @@ def main():
             print(f"Could not stop channel {channel}: {exc}")
     if errors:
         raise SystemExit(1)
-    print("Both front ESCs commanded to zero drive (coast, unless ESC braking is enabled).")
+    print("Both rear ESCs commanded to zero drive (coast, unless ESC braking is enabled).")
 
 
 if __name__ == "__main__":

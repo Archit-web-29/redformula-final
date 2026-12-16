@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import config
 import main
 import esc_profile
-from actuators import FrontDrive, motor_to_us
+from actuators import RearDrive, motor_to_us
 from control import CarController
 from reverse import Direction
 
@@ -51,7 +51,7 @@ class ReverseTests(unittest.TestCase):
 
     @patch.object(esc_profile, "BIDIRECTIONAL_PWM", None)
     def test_unverified_blocks_before_pwm(self):
-        with patch.object(main, "FrontDrive") as drive, self.assertRaises(SystemExit):
+        with patch.object(main, "RearDrive") as drive, self.assertRaises(SystemExit):
             main.run(SimpleNamespace(reverse=True, dry_run=False))
         drive.assert_not_called()
         self.assertEqual(motor_to_us(-1, config, allow_reverse=True),config.ESC_MIN_US)
@@ -67,7 +67,7 @@ class ReverseTests(unittest.TestCase):
     def test_both_escs_start_and_stop_at_center(self):
         escs = [Mock(), Mock()]
         with patch("actuators.find_chip",return_value="mock"), patch("actuators.PWMChannel",side_effect=escs):
-            drive = FrontDrive(config, allow_reverse=True)
+            drive = RearDrive(config, allow_reverse=True)
             drive.write(-.1,-.1)
             drive.stop()
         for esc in escs:

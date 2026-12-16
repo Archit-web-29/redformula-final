@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Front differential drive with PID heading hold and a motor-free preview."""
+"""Rear differential drive with PID heading hold and a motor-free preview."""
 import argparse
 import signal
 from pathlib import Path
 import time
 
 import config as cfg
-from actuators import FrontDrive
+from actuators import RearDrive
 from control import CarController, centered_stick
 from pit_setup import load_profile, summary, vertical
 from drive_lock import exclusive
@@ -16,7 +16,7 @@ from esc_profile import endpoints
 from reverse import Direction
 
 LEVEL_COLOURS = [(0, 255, 0), (255, 140, 0), (255, 0, 0)]
-TRIM_FILE = Path(__file__).resolve().with_name("race_trim.json")
+TRIM_FILE = Path(__file__).resolve().with_name("rear_trim.json")
 
 
 def save_trim(car):
@@ -69,8 +69,8 @@ def run(args):
         print(f"[TRIM] Using zero preset offsets: {exc}")
     signal.signal(signal.SIGTERM, _sigterm)
     signal.signal(signal.SIGHUP, _sigterm)
-    print(f"=== RedFormula FRONT differential drive | mass {cfg.CAR_MASS_KG:.2f} kg ===")
-    drive = None if args.dry_run else FrontDrive(cfg, allow_reverse=bool(direction))
+    print(f"=== RedFormula REAR differential drive | mass {cfg.CAR_MASS_KG:.2f} kg ===")
+    drive = None if args.dry_run else RearDrive(cfg, allow_reverse=bool(direction))
     imu = stream = display = panel = None
     try:
         if args.dry_run:
@@ -184,7 +184,7 @@ def run(args):
             raise RuntimeError("Could not send zero drive to every ESC")
         if drive is not None:
             save_trim(car)
-            print("Both front ESCs commanded to zero drive. The car may still coast.")
+            print("Both rear ESCs commanded to zero drive. The car may still coast.")
 
 
 if __name__ == "__main__":
